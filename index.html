@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밤엔 일기장, 낮엔 검색창</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#E9EBF3; --sub:#9AA0B8; --faint:#5d6380; --line:rgba(255,255,255,.12);
+    --bg1:#0B0E1C; --bg2:#141933; --bg3:#2A2142;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:'Noto Sans KR',system-ui,sans-serif;color:var(--ink);
+    background:radial-gradient(120% 90% at 30% 20%, var(--bg2) 0%, var(--bg1) 55%),
+               radial-gradient(80% 70% at 85% 90%, var(--bg3) 0%, transparent 60%);
+    background-color:var(--bg1);
+    overflow:hidden;
+  }
+  .wrap{display:grid;grid-template-columns:1fr 340px;height:100vh}
+  .hero{grid-column:1;position:relative;display:grid;grid-template-rows:auto auto 1fr auto;min-height:0;overflow:hidden}
+  header{grid-row:1;grid-column:1;padding:28px 40px 0;position:relative;z-index:2;pointer-events:none;text-shadow:0 2px 14px rgba(8,10,22,.9)}
+  h1{margin:0;font-weight:900;font-size:clamp(28px,3.4vw,52px);letter-spacing:-.02em;line-height:1.1}
+  .tag{margin:10px 0 0;font-weight:700;letter-spacing:.04em;font-size:clamp(12px,1.1vw,16px);color:#8C93AE}
+  .tag b{color:var(--ink)}
+  .lead{margin:10px 0 0;font-size:13px;line-height:1.7;color:var(--sub);font-weight:300}
+  .modes{position:absolute;top:28px;right:24px;z-index:3}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;background:rgba(255,255,255,.03)}
+  .seg button{all:unset;cursor:pointer;padding:7px 16px;border-radius:999px;font-size:13px;color:var(--sub);transition:.25s}
+  .seg button.on{background:rgba(255,255,255,.12);color:var(--ink)}
+  .stage{grid-row:1 / 5;grid-column:1;position:relative;min-height:0;z-index:1}
+  svg#flower{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  svg#flower.zoomed{cursor:grab}
+  svg#flower.dragging{cursor:grabbing}
+  .zoomui{position:absolute;right:24px;bottom:92px;z-index:3;display:flex;flex-direction:column;gap:6px}
+  .zoomui button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(12,14,28,.6);color:var(--sub);text-align:center;line-height:34px;font-size:16px}
+  .zoomui button:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+  .zhint{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:var(--faint);pointer-events:none;transition:opacity .6s}
+  aside{grid-column:2;padding:96px 32px 30px 8px;overflow:auto}
+  .card{border-left:1px solid var(--line);padding:4px 0 0 22px}
+  .eyebrow{font-size:11px;letter-spacing:.14em;color:var(--faint);margin:0 0 12px;font-weight:700}
+  .how{list-style:none;padding:0;margin:0 0 26px;font-size:13px;line-height:2;color:var(--sub)}
+  .how b{color:var(--ink);font-weight:500}
+  .tname{font-size:30px;font-weight:700;margin:0 0 4px}
+  .peak{margin:22px 0 0}
+  .peak .lab{font-size:11px;letter-spacing:.12em;font-weight:700}
+  .peak .time{font-size:44px;font-weight:700;line-height:1.05;letter-spacing:-.01em}
+  .peak .x{font-size:13px;color:var(--sub);margin-top:2px}
+  .peak .q{margin-top:12px;font-size:15px;line-height:1.6;color:var(--ink);font-weight:300}
+  .note{margin-top:26px;font-size:11px;line-height:1.7;color:var(--faint)}
+  .langs{font-size:12px;line-height:1.9;color:var(--sub);margin:0}
+  .langs b{color:var(--ink);font-weight:500}
+  .convs{display:flex;flex-direction:column;gap:10px}
+  .conv{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:rgba(255,255,255,.025);transition:.2s}
+  .conv:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.25);transform:translateX(-3px)}
+  .conv .lang{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.04em;border:1px solid;border-radius:999px;padding:2px 8px}
+  .conv .orig{font-size:12px;line-height:1.5;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .conv .ko{font-size:14px;line-height:1.5;color:var(--ink)}
+  .conv .go{font-size:11px;color:var(--faint)}
+  .conv:hover .go{color:var(--ink)}
+  .bar{grid-row:4;grid-column:1;position:relative;z-index:2;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:14px 24px 22px}
+  .bar > *{pointer-events:auto}
+  .bar > .zhint{pointer-events:none}
+  .tbtn{all:unset;cursor:pointer;background:rgba(12,14,28,.55);display:inline-flex;align-items:center;gap:9px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);font-size:14px;color:var(--sub);transition:.25s}
+  .tbtn i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .tbtn:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+  .tbtn.on{color:#0B0E1C;font-weight:700}
+  .divider{width:1px;height:26px;background:var(--line);margin:0 10px}
+  .sw{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--sub);cursor:pointer;user-select:none}
+  .sw .track{width:42px;height:24px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;transition:.25s}
+  .sw .track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#C9CDE0;transition:.25s}
+  .sw.on .track{background:#6E7BFF}
+  .sw.on .track::after{left:21px;background:#fff}
+  .tip{position:fixed;pointer-events:none;padding:8px 12px;border-radius:10px;background:rgba(12,14,28,.92);border:1px solid var(--line);font-size:12px;line-height:1.6;opacity:0;transition:opacity .15s;max-width:260px;z-index:5}
+  .tip b{font-weight:700}
+  .src{margin-top:30px;padding-left:23px;font-size:10px;line-height:1.7;color:var(--faint)}
+  /* svg */
+  .topic{transition:opacity .45s}
+  .topic.gone{opacity:0;pointer-events:none}
+  .topic.dim .bar{stroke:url(#g-dim)}
+  .topic.dim .tipdot{fill:#3a3f55;stroke:#3a3f55}
+  .topic.dim .tipdot.hollow{fill:#0f1222}
+  .topic.dim .petal{fill:url(#g-dim)}
+  .topic.dim .blob{fill:#3a3f55;stroke:#4a5068}
+  .topic.dim{opacity:.55}
+  svg.m-bar .petal, svg.m-bar .blob{display:none}
+  svg.m-petal .bar, svg.m-petal .tipdot, svg.m-petal .blob{display:none}
+  svg.m-blob .bar, svg.m-blob .tipdot, svg.m-blob .petal{display:none}
+  .num{fill:#C9CDE0;font-family:'Noto Sans KR',sans-serif;text-anchor:middle;dominant-baseline:central}
+  @media (max-width:860px){
+    body{overflow:auto}
+    .wrap{display:block;height:auto}
+    .hero{height:100svh}
+    header{padding:20px 20px 0}
+    .modes{position:relative;top:auto;right:auto;grid-row:2;grid-column:1;padding:12px 20px 0;justify-self:start}
+    .bar{padding:8px 12px 14px}
+    .zoomui{right:14px;bottom:auto;top:50%}
+    aside{padding:20px 20px 60px}
+    .divider{display:none}
+    svg#flower{touch-action:pan-y}
+    svg#flower.zoomed{touch-action:none}
+    .lead{font-size:15px}.seg button{font-size:15px}.zhint{font-size:12px}
+    .eyebrow{font-size:12px}.how{font-size:15px}.peak .lab{font-size:12px}.peak .x{font-size:14px}
+    .note{font-size:12.5px}.langs{font-size:13.5px}.sw{font-size:14px}.tbtn{font-size:15px}
+    .conv .lang{font-size:11.5px}.conv .orig{font-size:13.5px}.conv .ko{font-size:15.5px}.conv .go{font-size:12.5px}
+    .src{font-size:11.5px}.tip{font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <header>
+      <h1>밤엔 일기장, 낮엔 검색창</h1>
+      <p class="tag"><b>SAME AI.</b> <b>SAME HUMAN.</b> DIFFERENT <b>TOPIC.</b></p>
+      <p class="lead">하루 24시간, 사람들은 AI에게 무엇을 물을까. 공개된 ChatGPT 대화 18,079건을 시계 위에 펼쳤다.<br>낮엔 정보를, 새벽엔 마음을 묻는다.</p>
+    </header>
+    <div class="modes">
+      <div class="seg" id="modes">
+        <button data-mode="bar" class="on">막대</button>
+        <button data-mode="petal">꽃잎</button>
+        <button data-mode="blob">얼룩</button>
+      </div>
+    </div>
+    <div class="stage" id="stage"><svg id="flower" class="m-bar" viewBox="-640 -640 1280 1280" aria-label="시간대별 AI 질문 주제 꽃시계"></svg></div>
+    <div class="zoomui"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zreset" aria-label="원래 크기" style="font-size:12px">1:1</button></div>
+    <div class="bar" id="bar">
+      <div class="zhint" id="zhint"></div>
+      <span id="tbtns" style="display:contents"></span>
+      <span class="divider"></span>
+      <label class="sw" id="sw"><span class="track"></span>나머지 주제 숨기기</label>
+    </div>
+  </div>
+  <aside><div class="card" id="card"></div>
+    <p class="src">데이터: ShareChat (Indiana Univ., arXiv 2512.17843) 공개 ChatGPT 대화 중 일본어 18,079건 (UTC+9, 2023.4–2025.10)</p>
+  </aside>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const TOPICS=[
+ {k:'정보',c:['#637688','#2F4860','#1D2B3D'],info:true,
+  v:[430,274,207,163,149,175,302,412,510,558,635,646,670,521,575,555,586,610,560,635,676,677,674,552],
+  peaks:[{lab:'ALWAYS 1st',h:21,t:'21:00',x:'677건 · 전체 질문의 65%',q:'자기 전 항상 머릿속에 맴도는 그 궁금증, AI는 과연 알까요?'}]},
+ {k:'일·공부',c:['#7FCBDD','#3AAFCB','#25677B'],
+  v:[257.6,226.9,90.2,79,87.6,72.5,45.2,20,43.5,66.1,80.9,66.8,61.7,74.4,98.3,134.1,133.9,207.4,192,138.3,72.5,86.7,160.6,260],
+  peaks:[{lab:'1st PEAK',h:23,t:'23:00',x:'평소의 1.1배',q:'교수님, 제출 기한 하루만 더 주시면 안 될까요..?'},
+         {lab:'2nd PEAK',h:17,t:'17:00',x:'평소의 1.07배',q:'퇴근 전, 부장님께 파일 보내느라 바쁘군요.'}]},
+ {k:'창작',c:['#A995D9','#7B5CC4','#493977'],
+  v:[260,236.5,150.9,72.4,49.3,25.2,54,32.3,20,69.5,70,91,63.9,96.1,122.6,120.7,125.5,90.6,87.3,107,147.8,147.1,154.4,204.9],
+  peaks:[{lab:'PEAK TIME',h:0,t:'00:00',x:'평소의 1.18배',q:'잠 안 오는 밤, 소설 한 편 같이 써볼까요?'}]},
+ {k:'고민·대화',c:['#F7D778','#F2C230','#8A7126'],
+  v:[238.9,260,230,166.7,190.1,181.4,126.8,92.6,51.5,46.5,62.7,74.6,72,37.7,20,27.7,52.1,103.9,119.8,132.5,144.1,115,129.9,138],
+  peaks:[{lab:'PEAK TIME',h:1,t:'01:00',x:'평소의 1.59배',q:'전여친은 과연 나를 차단했을까요…?'}]},
+ {k:'생활',c:['#D77EC1','#C2399F','#702663'],
+  v:[85.5,73.2,37.8,47.7,20,43.2,94.6,114.5,108.9,87.7,83.5,98.6,148.2,246.8,205.4,181.7,159.6,140.1,102.2,143.6,260,195.1,151.7,89.1],
+  peaks:[{lab:'1st PEAK',h:20,t:'20:00',x:'평소의 1.2배',q:'오늘 저녁은 뭘 먹을까요?'},
+         {lab:'2nd PEAK',h:13,t:'13:00',x:'평소의 1.18배',q:'점심 메뉴, 또 고민 중이죠?'}]},
+];
+// 실제로 공유 링크로 공개된 ChatGPT 대화 (ShareChat). 개인정보가 들어간 대화는 제외.
+const S_='https://chatgpt.com/share/';
+const CONV={
+ '정보':[
+  ['영어','biggest, most influencial scientific discovery that almost never happened','하마터면 일어나지 않을 뻔한 가장 큰 과학적 발견','67e69af3-677c-800e-9b7a-e0a30c7c4e90'],
+  ['중국어','有人说小孩喜欢用左手大人强行纠正他要他用右手容易引起口吃，这有科学依据吗？','왼손잡이 아이를 억지로 고치면 말을 더듬는다는데, 과학적 근거 있어?','67d44861-e04c-8004-8e7b-6fcdeb150168'],
+  ['프랑스어',"Les vols spéciaux de Blue Origin qui organise des vols touristiques dans l'espace…",'블루 오리진 우주관광 로켓은 무슨 연료를 쓸까','67fe68a7-3b50-800a-aa06-f9e0081c81dc'],
+  ['이탈리아어',"Che relazione c'è tra un fotone e un elettrone?",'광자랑 전자는 무슨 관계야?','3b1ab3a9-fdd6-4160-a4c3-fcfd4bdf606c'],
+  ['러시아어','Все кубки Лондонского Арсенала за 50 лет: сколько их?','아스날이 50년 동안 딴 트로피는 전부 몇 개?','6800c13b-6fac-8006-bd36-ea23c9f6f5e3'],
+  ['한국어','농업 연감을 참고해서 오늘이 뭘 하기 좋은 날인지 알려줘.','','6764afda-9ed4-800a-8cb1-e1eb05edcb0b'],
+  ['일본어','AIはパラドックスに陥ることはありませんか？','AI도 역설에 빠질까?','1b2180c1-04e4-4e1a-bc5d-395156912640','01:51']],
+ '일·공부':[
+  ['포르투갈어','Dá para analisar o soneto abaixo que acabei de fazer?','방금 쓴 소네트, 분석해줄래?','67445c78-72e0-8011-b668-8ca259fee1ed'],
+  ['히브리어','הכן אותי לראיון עבודה בתחום הניהול פרוייקטים','프로젝트 매니저 면접, 준비시켜줘','56296c09-969f-428a-86d5-d6b7ff93861c'],
+  ['이탈리아어','mi dai un consiglio per aumentare i miei followers sui social con la mia agenzia viaggi','우리 여행사 SNS 팔로워 늘리는 법','681efe8b-d2a4-8006-ab2a-f2e7b2453fa2'],
+  ['러시아어','напиши краткий код на C# чтоб вывести количество букв д в слове медведдд','‘медведдд’에 д가 몇 개인지 세는 코드 짜줘','6825bb43-7cec-800a-b140-ff15a81c7fe2'],
+  ['네덜란드어','Wat is de gini-coëfficient?','지니계수가 뭐야?','6823576b-2208-800c-843f-0d199f99b6df'],
+  ['영어','active nihilism vs existentialism','능동적 허무주의 vs 실존주의','684dd129-2d88-8008-a05c-bc676a90ca80'],
+  ['일본어','近代を仕切り直すものにA（I＝人工知能）とB（I＝基礎所得）…ならばCIなるものがあってもよいのでは？','AI(인공지능), BI(기본소득)… 그럼 CI는 뭐가 될까?','6805c88b-dfa0-8012-8541-f3a5972f222e','13:21']],
+ '창작':[
+  ['독일어','Schreibe mir bitte ein hexametrisches Heldengedicht auf Latein.','라틴어로 영웅 서사시 써줘','6821e280-1100-800f-9857-de7ddae37246'],
+  ['중국어','生成一張圖 火星人在吃西瓜，金星人在棉花田裏面摘棉花','수박 먹는 화성인, 목화 따는 금성인 그려줘','679e4527-ebac-8000-882c-d7ed3de8039a'],
+  ['이탈리아어','Genera un’acquerello a partire da questo frammento poetico…','이 시 구절로 수채화를 그려줘','67d20ccf-1ebc-8003-888e-cd02156c3322'],
+  ['영어','Create a language that far superior to human languages and very efficient','인간 언어보다 훨씬 효율적인 언어를 만들어줘','67fe3ac5-9d24-8005-b734-493febdc384d'],
+  ['중국어','你現在是兩輪的機器人 共有兩顆馬達驅動你 現在要你跳一支踢踏舞','바퀴 두 개 달린 로봇인 너, 탭댄스 춰봐','6cbf7e19-04e0-4074-b3bd-2fe88210b8b3'],
+  ['독일어','Generiere mir ein Bild mit einem Trinkglas voll Wein und Katze!','와인 가득한 잔이랑 고양이 그림 그려줘','67e4191e-a21c-8003-8e86-3c0ea21401e0'],
+  ['일본어','仮にナポレオン・ボナパルトが流刑地であるセントヘレナ島で短歌を詠むとすれば…','나폴레옹이 유배지에서 단가를 짓는다면','6764d1d0-4eb0-8002-aaf4-9f8b6d4da55e','10:30']],
+ '생활':[
+  ['러시아어','Дай хороший рецепт лазаньи на 4 человек и двух котов','4인분이랑 고양이 두 마리 몫 라자냐 레시피','14736124-998a-4734-a717-623d5e6ed681'],
+  ['독일어','Was könnte ich schönes aus Lauch, Hackfleisch und Käse kochen?','대파, 다진고기, 치즈로 뭐 맛있는 거 없을까?','71a43982-d467-432d-86d5-26ec4cf8d219'],
+  ['영어','recipe idea for a pot roast sandwich','팟로스트 샌드위치 아이디어','67b87db4-4ac8-800c-b528-4c0f49bb2e3b'],
+  ['스페인어','hazme una rutina de gimnasio de 4 dias semanales','주 4일 헬스 루틴 짜줘','680563a2-afb4-800a-a33d-6eb95ce6bfa7'],
+  ['프랑스어','Je trouve pas le sommeil','잠이 안 와','680350a6-07cc-800c-ab8a-0b88ba902d2f'],
+  ['포르투갈어','montar um mosaico com ladrilhos hexagonal 15x17 cm em uma parede…','벽에 육각 타일 모자이크를 붙이려면?','67ff9575-875c-800f-9268-0f5de00918fd'],
+  ['일본어','夕飯の献立を考えて｡冷蔵庫に豚細切れがあった｡私は料理初心者だ','냉장고엔 돼지고기 자투리뿐, 저녁 뭐 해먹지? (요리 초보)','67b30d83-d4d4-800d-832f-b840bdf2e587','16:20']],
+ '고민·대화':[
+  ['독일어','Ist es ethisch vertretbar, seine Katze „Tiramisu“ zu nennen?','고양이 이름을 ‘티라미수’로 지어도 윤리적으로 괜찮을까?','cdfb9be6-3777-4e03-9f2f-88e852d331f9'],
+  ['프랑스어','Hey 😼 gépété ! T’es le petit ou le grand frère là ?','GPT야, 너 형이야 동생이야?','6736d073-6454-8001-9ed1-d5cf938068a5'],
+  ['러시아어','Если бы ты был дьяволом, хотел помешать людям жить свою лучшую жизнь… что бы ты делал?','네가 악마라면, 사람들이 자기답게 사는 걸 어떻게 막을래?','675b32c9-4858-800a-a694-a6407ae7ea0c'],
+  ['영어','What are you ulterior motives ?','너 숨은 속셈이 뭐야?','6d4ba4ba-41d9-4ae4-92d5-a25d4256edbc'],
+  ['프랑스어',"Quel serait ton conseil pour l'humanité pour l'avenir?",'인류의 미래를 위해 해줄 조언은?','67f150fb-27f0-8011-bd9a-609e6d5442af'],
+  ['네덜란드어','ik heb eens zitten denken.','있잖아, 나 생각을 좀 해봤어.','6748c77d-1a1c-8011-b869-2d65201c6b1c'],
+  ['일본어','俺は最近お前が俺に共感ばっかしてゴマすってんのが気に食わねえ','“너 맨날 공감만 하고 비위 맞추는 거 맘에 안 들어”','67f90c59-af2c-8010-b9be-42dba6c9596f','20:51']],
+};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function convHTML(k,color){
+  const L=CONV[k]; if(!L)return '';
+  return `<p class="eyebrow" style="margin-top:30px">세계 사람들은 이렇게 물었어요</p><div class="convs">`+
+    L.map(([lang,orig,ko,id,time])=>`<a class="conv" href="${S_}${id}" target="_blank" rel="noopener">
+      <span class="lang" style="border-color:${color};color:${color}">${lang}${time?` · ${time}`:''}</span>
+      ${ko?`<span class="orig"${lang==='히브리어'?' dir="rtl"':''}>${esc(orig)}</span><span class="ko">${esc(ko)}</span>`:`<span class="ko">${esc(orig)}</span>`}<span class="go">대화 보기 ↗</span></a>`).join('')+
+    `</div><p class="note">공유 링크로 공개된 대화만 골랐고, 개인정보가 담긴 대화는 뺐어요. 링크는 작성자가 지우면 열리지 않을 수 있어요.</p>`;
+}
+const R0=175, K=1.15, INFO_MAX=430, RAD=115, MAXD=24*Math.PI/180;
+// blob (얼룩) interaction tuning
+const NB=192;            // outline samples per blob
+const FLEE_SPREAD=120;   // how wide along the edge the retreat spreads
+const FLEE_REACH=150;    // starts fleeing when the pointer is this close outside the edge
+const FLEE_GAP=65;       // space the edge keeps from the pointer
+const FLEE_MAX=110;      // max retreat (keeps the big shape intact)
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('flower');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el=(n,a={},p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const rad=d=>d*Math.PI/180;
+const P=(r,a)=>[r*Math.sin(a),-r*Math.cos(a)];
+const f1=n=>n.toFixed(1);
+
+// defs: radial gradients per topic (dark inside -> light outside), like the poster
+const defs=el('defs',{},svg);
+TOPICS.forEach((t,i)=>{
+  const g=el('radialGradient',{id:'g'+i,cx:0,cy:0,r:640,gradientUnits:'userSpaceOnUse'},defs);
+  el('stop',{offset:R0/640,'stop-color':t.c[2]},g);
+  el('stop',{offset:.5,'stop-color':t.c[1]},g);
+  el('stop',{offset:.85,'stop-color':t.c[0]},g);
+});
+const gd=el('radialGradient',{id:'g-dim',cx:0,cy:0,r:640,gradientUnits:'userSpaceOnUse'},defs);
+el('stop',{offset:R0/640,'stop-color':'#1c2030'},gd);el('stop',{offset:.85,'stop-color':'#454b62'},gd);
+
+// average rings
+const avgInfo=TOPICS[0].v.reduce((a,b)=>a+b,0)/24;
+el('circle',{r:R0+100*K,fill:'none',stroke:'#fff','stroke-opacity':.22,'stroke-dasharray':'2 7','stroke-width':1.5},svg);
+el('circle',{r:R0+avgInfo/677*INFO_MAX,fill:'none',stroke:'#fff','stroke-opacity':.12,'stroke-dasharray':'2 9','stroke-width':1.5},svg);
+el('circle',{r:R0,fill:'none',stroke:'#fff','stroke-opacity':.18,'stroke-width':2},svg);
+
+// petals
+const petals=[]; const groups=[]; const blobs=[];
+TOPICS.forEach((t,i)=>{
+  const g=el('g',{class:'topic','data-k':t.k},svg); groups.push(g);
+  const blob=el('path',{class:'blob','fill-rule':'evenodd',fill:t.c[1],'fill-opacity':t.info?.14:.32,stroke:t.c[0],'stroke-opacity':t.info?.45:.85,'stroke-width':t.info?2:3,'stroke-linejoin':'round'},g);
+  blobs.push({el:blob,d:new Float32Array(NB),v:new Float32Array(NB)});
+  t.v.forEach((v,h)=>{
+    const len=t.info? v/677*INFO_MAX : v*K;
+    const th=rad(h*15+(i-2)*3);
+    const p={t,i,h,v,len,th,defl:0,vel:0,phase:h*.55+i*1.3,up:t.info||v>=100};
+    p.bar=el('path',{class:'bar',fill:'none',stroke:`url(#g${i})`,'stroke-width':t.info?8:6,'stroke-linecap':'round'},g);
+    p.dot=el('circle',{class:'tipdot'+(p.up?'':' hollow'),r:t.info?8:6.5,fill:p.up?t.c[0]:'#0f1222',stroke:t.c[0],'stroke-width':2.5},g);
+    p.petal=el('path',{class:'petal',fill:`url(#g${i})`,'fill-opacity':t.info?.42:.8},g);
+    petals.push(p);
+  });
+});
+
+// clock numbers + current-time hand (bigger on phones)
+const MOB=matchMedia('(max-width:860px)').matches;
+for(let h=0;h<24;h++){
+  const big=h%6===0, [x,y]=P(R0-(big?(MOB?40:36):(MOB?33:30)),rad(h*15));
+  const tx=el('text',{class:'num',x:f1(x),y:f1(y),'font-size':big?(MOB?42:32):(MOB?24:17),'font-weight':big?500:400,'fill-opacity':big?.95:.7},svg);
+  tx.textContent=h;
+}
+const hand=el('line',{x1:0,y1:0,x2:0,y2:-(R0-62),stroke:'#fff','stroke-opacity':.55,'stroke-width':2,'stroke-linecap':'round'},svg);
+el('circle',{r:4,fill:'#fff','fill-opacity':.8},svg);
+const nowTxt=el('text',{class:'num',x:0,y:MOB?50:44,'font-size':MOB?19:13,'fill-opacity':.6},svg);
+function tickClock(){
+  const ps=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
+  const H=+ps.find(p=>p.type==='hour').value%24, M=+ps.find(p=>p.type==='minute').value;
+  hand.setAttribute('transform',`rotate(${(H+M/60)*15})`);
+  nowTxt.textContent=`지금 ${String(H).padStart(2,'0')}:${String(M).padStart(2,'0')}`;
+}
+tickClock(); setInterval(tickClock,20000);
+
+// state
+const S={mode:'bar',sel:null,hide:false,modeStart:performance.now(),mouse:null};
+function visible(p){return !(S.sel && p.t.k!==S.sel && S.hide);}
+function applyState(){
+  groups.forEach((g,i)=>{
+    const k=TOPICS[i].k, other=S.sel&&k!==S.sel;
+    g.classList.toggle('dim',!!other&&!S.hide);
+    g.classList.toggle('gone',!!other&&S.hide);
+  });
+  // selected topic drawn on top
+  if(S.sel){const g=groups[TOPICS.findIndex(t=>t.k===S.sel)]; svg.appendChild(g);}
+  else groups.forEach(g=>svg.appendChild(g));
+  document.querySelectorAll('.tbtn').forEach(b=>{
+    const t=TOPICS.find(t=>t.k===b.dataset.k), on=b.dataset.k===S.sel;
+    b.classList.toggle('on',on); b.style.background=on?t.c[0]:''; b.style.borderColor=on?t.c[0]:'';
+  });
+  document.getElementById('sw').classList.toggle('on',S.hide);
+  renderCard();
+}
+
+// card
+function renderCard(){
+  const c=document.getElementById('card');
+  if(!S.sel){
+    c.innerHTML=`<p class="eyebrow">읽는 법</p>
+    <ul class="how">
+      <li><b>시계</b> = 시각 (0시가 위, 시계방향)</li>
+      <li><b>색</b> = 주제</li>
+      <li><b>길이</b> = 평소보다 늘고 준 정도</li>
+      <li><b>남색</b> = 시간당 정보 질문 수</li>
+      <li><b>점선</b> = 하루 평균</li>
+      <li><b>채움</b> = 늘어남 · <b>빈 원</b> = 줄어듦</li>
+    </ul>
+    <p class="eyebrow">해보기</p>
+    <ul class="how">
+      <li>아래 주제를 눌러 그 주제만 보기</li>
+      <li>꽃 위로 마우스를 움직여 보기</li>
+      <li>얼룩 가까이 마우스를 대 보기</li>
+      <li>오른쪽 위에서 막대 · 꽃잎 · 얼룩 바꾸기</li>
+      <li>주제를 누르면 세계 사람들의 실제 대화로 가볼 수 있어요</li>
+    </ul>
+    <p class="eyebrow">이 데이터 속 언어</p>
+    <p class="langs">영어 59,444 · <b>일본어 20,062</b> · 스페인어 3,069 · 독일어 2,432 · 프랑스어 2,010 · 중국어 1,782 · 포르투갈어 1,673 · 러시아어 1,244 · 이탈리아어 881 · 네덜란드어 742 · 히브리어 276 · … · <b>한국어 11</b></p>
+    <p class="note">공유 링크로 공개된 ChatGPT 대화의 첫 질문 기준. 꽃은 한국과 같은 시간대(UTC+9)인 일본어 대화로 그렸어요.</p>`;
+    return;
+  }
+  const t=TOPICS.find(t=>t.k===S.sel);
+  c.innerHTML=`<p class="eyebrow">TOPIC</p><p class="tname" style="color:${t.c[0]}">${t.k}</p>`+
+    t.peaks.map(p=>`<div class="peak"><div class="lab" style="color:${t.c[0]}">${p.lab}</div>
+      <div class="time" style="color:${t.c[0]}">${p.t}</div><div class="x">${p.x}</div>
+      <div class="q">“${p.q}”</div></div>`).join('')+
+    (t.info?'':`<p class="note">색 꽃잎은 주제마다 가장 늘어난 시간을 같은 길이로 강조했어요. 실제 배수는 위 숫자예요.</p>`)+
+    convHTML(t.k,t.c[0]);
+  c.parentElement.scrollTop=0;
+}
+
+// buttons
+const tb=document.getElementById('tbtns');
+TOPICS.forEach(t=>{
+  const b=document.createElement('button'); b.className='tbtn'; b.dataset.k=t.k;
+  b.innerHTML=`<i style="background:${t.c[0]}"></i>${t.k}`;
+  b.onclick=()=>{S.sel=S.sel===t.k?null:t.k; applyState();};
+  tb.appendChild(b);
+});
+document.getElementById('sw').onclick=()=>{S.hide=!S.hide; applyState();};
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{
+  if(S.mode===b.dataset.mode)return;
+  S.mode=b.dataset.mode; S.modeStart=performance.now();
+  svg.classList.remove('m-bar','m-petal','m-blob'); svg.classList.add('m-'+S.mode);
+  document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'){S.sel=null;applyState();}});
+
+// pointer
+const tip=document.getElementById('tip');
+const pt=svg.createSVGPoint();
+function toSvg(e){pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+svg.addEventListener('pointermove',e=>{const q=toSvg(e);S.mouse={x:q.x,y:q.y,cx:e.clientX,cy:e.clientY};});
+svg.addEventListener('pointerleave',()=>{S.mouse=null;tip.style.opacity=0;});
+
+function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;let u=((px-ax)*dx+(py-ay)*dy)/l;u=Math.max(0,Math.min(1,u));const x=ax+u*dx-px,y=ay+u*dy-py;return Math.hypot(x,y);}
+function spline(pts){const n=pts.length;let d=`M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+  for(let i=0;i<n;i++){const a=pts[(i-1+n)%n],b=pts[i],c=pts[(i+1)%n],e=pts[(i+2)%n];
+    d+=`C${f1(b[0]+(c[0]-a[0])/6)} ${f1(b[1]+(c[1]-a[1])/6)} ${f1(c[0]-(e[0]-b[0])/6)} ${f1(c[1]-(e[1]-b[1])/6)} ${f1(c[0])} ${f1(c[1])}`;}
+  return d+'Z';}
+const HOLE=`M0 ${-R0}A${R0} ${R0} 0 1 0 0 ${R0}A${R0} ${R0} 0 1 0 0 ${-R0}Z`;
+
+// periodic Catmull-Rom on the 24 hourly radii
+function cr(r,s){const n=24,h=Math.floor(s),u=s-h,a=r[(h-1+n)%n],b=r[h%n],c=r[(h+1)%n],d=r[(h+2)%n];
+  return .5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u*u*u);}
+// pepper-on-water: the outer edge shrinks back from the pointer, then slowly returns. No holes.
+function drawBlobs(now,rads){
+  const m=S.mouse, mr=m?Math.hypot(m.x,m.y):0, ma=m?Math.atan2(m.x,-m.y):0;
+  TOPICS.forEach((t,i)=>{
+    const B=blobs[i]; if(S.sel&&t.k!==S.sel&&S.hide)return;
+    const off=(i-2)*3, active=m&&mr>R0-10&&!(S.sel&&t.k!==S.sel); let d='';
+    for(let j=0;j<NB;j++){
+      const s=j/NB*24, a=rad(s*15+off), base=R0+Math.max(0,cr(rads[i],s));
+      let target=0;
+      if(active){
+        let da=a-ma; da=Math.atan2(Math.sin(da),Math.cos(da));
+        const w=Math.exp(-Math.pow(da*Math.max(mr,R0)/FLEE_SPREAD,2));   // bell along the edge
+        const gap=mr-base;                                               // + outside, - inside
+        let want=gap>0? FLEE_GAP*(1-gap/FLEE_REACH) : FLEE_GAP-gap;      // inside: clear the way past the pointer
+        want=Math.max(0,Math.min(FLEE_MAX,want));
+        target=-want*w;
+      }
+      // soft spring, no overshoot, slight smoothing with neighbours
+      const L=B.d[(j-1+NB)%NB], R=B.d[(j+1)%NB];
+      B.v[j]=B.v[j]*.72+(target-B.d[j])*(target<B.d[j]?.16:.05)+(L+R-2*B.d[j])*.06;
+      const r=Math.max(R0+6,base+B.d[j]);
+      d+=(j?'L':'M')+f1(r*Math.sin(a))+' '+f1(-r*Math.cos(a));
+    }
+    for(let j=0;j<NB;j++)B.d[j]+=B.v[j];
+    B.el.setAttribute('d',d+'Z'+HOLE);
+  });
+}
+function frame(now){
+  const m=S.mouse; let best=null, bestD=16;
+  const rads=TOPICS.map(()=>new Array(24).fill(0));
+  for(const p of petals){
+    let g=Math.max(0,Math.min(1,(now-S.modeStart-p.h*22)/750)); g=1-Math.pow(1-g,3);
+    const br=reduce?1:1+0.03*Math.sin(now*0.0011+p.phase);
+    const L=p.len*g*br;
+    // repel (bar & petal modes only)
+    let target=0;
+    if(m && S.mode!=='blob' && visible(p)){
+      const [bx,by]=P(R0,p.th),[tx,ty]=P(R0+L,p.th+p.defl);
+      const d=segDist(m.x,m.y,bx,by,tx,ty);
+      if(d<RAD && Math.hypot(m.x,m.y)>R0-20){
+        let diff=Math.atan2(m.x,-m.y)-p.th; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+        const f=1-d/RAD; target=-Math.sign(diff||1)*f*f*MAXD;
+      }
+      if(d<bestD && !(S.sel&&p.t.k!==S.sel)){bestD=d;best=p;}
+    }
+    if(reduce){p.defl=target;}else{p.vel=p.vel*0.8+(target-p.defl)*0.09;p.defl+=p.vel;}
+    const a=p.th+p.defl;
+    const [bx,by]=P(R0,p.th), [cx,cy]=P(R0+L*0.55,p.th+p.defl*0.35), [tx,ty]=P(R0+L,a);
+    rads[p.i][p.h]=L;
+    if(S.mode==='bar'){
+      p.bar.setAttribute('d',`M${f1(bx)} ${f1(by)}Q${f1(cx)} ${f1(cy)} ${f1(tx)} ${f1(ty)}`);
+      p.dot.setAttribute('cx',f1(tx));p.dot.setAttribute('cy',f1(ty));
+      p.dot.setAttribute('opacity',g>0.02?1:0);
+    }else if(S.mode==='petal'){
+      // Figma 시안D petal: pinched at the base, fat rounded end, neighbours overlap
+      const Lp=Math.hypot(tx-bx,ty-by)||1, ux=(tx-bx)/Lp, uy=(ty-by)/Lp, nx=-uy, ny=ux;
+      const w=p.t.info? 26+Lp*0.045 : 13+Lp*0.06;
+      const wx=bx+ux*Lp*.7, wy=by+uy*Lp*.7;                 // widest point along the spine
+      const PLx=wx+nx*w, PLy=wy+ny*w, PRx=wx-nx*w, PRy=wy-ny*w;
+      const k=Lp*.3, e=Lp*.17, c=w*.62, s=w*.12;
+      p.petal.setAttribute('d',
+        `M${f1(bx)} ${f1(by)}`+
+        `C${f1(bx+ux*k*.8+nx*s)} ${f1(by+uy*k*.8+ny*s)} ${f1(PLx-ux*k)} ${f1(PLy-uy*k)} ${f1(PLx)} ${f1(PLy)}`+
+        `C${f1(PLx+ux*e)} ${f1(PLy+uy*e)} ${f1(tx+nx*c)} ${f1(ty+ny*c)} ${f1(tx)} ${f1(ty)}`+
+        `C${f1(tx-nx*c)} ${f1(ty-ny*c)} ${f1(PRx+ux*e)} ${f1(PRy+uy*e)} ${f1(PRx)} ${f1(PRy)}`+
+        `C${f1(PRx-ux*k)} ${f1(PRy-uy*k)} ${f1(bx+ux*k*.8-nx*s)} ${f1(by+uy*k*.8-ny*s)} ${f1(bx)} ${f1(by)}Z`);
+    }
+  }
+  if(S.mode==='blob') drawBlobs(now,rads);
+  // tooltip
+  if(best && m){
+    const t=best.t, hh=String(best.h).padStart(2,'0'), pk=t.peaks.find(q=>q.h===best.h);
+    tip.innerHTML=`<b style="color:${t.c[0]}">${hh}시 · ${t.k}</b><br>`+
+      (t.info?`정보 질문 ${best.v}건`:(best.up?'평소보다 많이 물어요':'평소보다 적게 물어요'))+
+      (pk?`<br><span style="color:#C9CDE0">“${pk.q}”</span>`:'');
+    tip.style.left=(m.cx+16)+'px'; tip.style.top=(m.cy+16)+'px'; tip.style.opacity=1;
+  }else tip.style.opacity=0;
+  requestAnimationFrame(frame);
+}
+
+// ---- camera: fit between title and buttons; wheel / pinch zoom; drag to move ----
+const header=document.querySelector('header'), barEl=document.getElementById('bar'), modesEl=document.querySelector('.modes');
+const FIT_R=622, ZMAX=6;
+const CAM={z:1,px:0,py:0};
+let FIT={cx:0,cy:0,s:1,W:1,H:1};
+function computeFit(){
+  const r=svg.getBoundingClientRect(); if(!r.width)return;
+  const top=Math.max(header.getBoundingClientRect().bottom, modesEl.getBoundingClientRect().bottom)-r.top+6;
+  const bottom=barEl.getBoundingClientRect().top-r.top-2;
+  const h=Math.max(120,bottom-top), w=r.width-12;
+  FIT={W:r.width,H:r.height,cx:r.width/2,cy:top+h/2,s:Math.min(w,h)/(2*FIT_R)};
+  clampPan(); applyCam();
+}
+function clampPan(){const lim=FIT_R*FIT.s*(CAM.z-1)+40; CAM.px=Math.max(-lim,Math.min(lim,CAM.px)); CAM.py=Math.max(-lim,Math.min(lim,CAM.py));}
+function applyCam(){
+  const sc=FIT.s*CAM.z, cx=FIT.cx+CAM.px, cy=FIT.cy+CAM.py;
+  svg.setAttribute('viewBox',`${f1(-cx/sc)} ${f1(-cy/sc)} ${f1(FIT.W/sc)} ${f1(FIT.H/sc)}`);
+  svg.classList.toggle('zoomed',CAM.z>1.01);
+}
+function zoomAt(sx,sy,factor){
+  const z0=CAM.z, z1=Math.min(ZMAX,Math.max(1,z0*factor)); if(Math.abs(z1-z0)<1e-4)return;
+  const sc0=FIT.s*z0, sc1=FIT.s*z1, cx0=FIT.cx+CAM.px, cy0=FIT.cy+CAM.py;
+  const wx=(sx-cx0)/sc0, wy=(sy-cy0)/sc0;
+  CAM.z=z1; CAM.px=sx-wx*sc1-FIT.cx; CAM.py=sy-wy*sc1-FIT.cy;
+  if(z1<=1.001){CAM.px=0;CAM.py=0;}
+  clampPan(); applyCam(); hideHint();
+}
+function resetCam(){CAM.z=1;CAM.px=0;CAM.py=0;applyCam();}
+const local=(x,y)=>{const r=svg.getBoundingClientRect();return [x-r.left,y-r.top];};
+svg.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=local(e.clientX,e.clientY);zoomAt(x,y,Math.exp(-e.deltaY*0.0015));},{passive:false});
+svg.addEventListener('dblclick',resetCam);
+// mouse drag
+let drag=null;
+svg.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||CAM.z<=1.01)return;drag={x:e.clientX,y:e.clientY};svg.setPointerCapture(e.pointerId);svg.classList.add('dragging');});
+svg.addEventListener('pointermove',e=>{if(!drag)return;CAM.px+=e.clientX-drag.x;CAM.py+=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};clampPan();applyCam();});
+const endDrag=()=>{drag=null;svg.classList.remove('dragging');};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+// touch: two fingers pinch, one finger moves when zoomed
+let T=null;
+const tinfo=ts=>{const a=ts[0],b=ts[1];return {d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),mx:(a.clientX+b.clientX)/2,my:(a.clientY+b.clientY)/2};};
+svg.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){e.preventDefault();const i=tinfo(e.touches);T={pinch:true,...i,z:CAM.z,px:CAM.px,py:CAM.py};}
+  else if(e.touches.length===1&&CAM.z>1.01){T={pinch:false,x:e.touches[0].clientX,y:e.touches[0].clientY};}
+},{passive:false});
+svg.addEventListener('touchmove',e=>{
+  if(!T)return;
+  if(T.pinch&&e.touches.length===2){e.preventDefault();const i=tinfo(e.touches);
+    CAM.z=T.z;CAM.px=T.px;CAM.py=T.py;const [mx,my]=local(T.mx,T.my);zoomAt(mx,my,i.d/T.d);
+    if(CAM.z>1.001){CAM.px+=i.mx-T.mx;CAM.py+=i.my-T.my;clampPan();applyCam();}}
+  else if(!T.pinch&&e.touches.length===1){e.preventDefault();const t=e.touches[0];CAM.px+=t.clientX-T.x;CAM.py+=t.clientY-T.y;T.x=t.clientX;T.y=t.clientY;clampPan();applyCam();}
+},{passive:false});
+svg.addEventListener('touchend',e=>{if(e.touches.length===0)T=null;else if(e.touches.length===1&&CAM.z>1.01)T={pinch:false,x:e.touches[0].clientX,y:e.touches[0].clientY};});
+document.getElementById('zin').onclick=()=>zoomAt(FIT.cx+CAM.px,FIT.cy+CAM.py,1.5);
+document.getElementById('zout').onclick=()=>zoomAt(FIT.cx+CAM.px,FIT.cy+CAM.py,1/1.5);
+document.getElementById('zreset').onclick=resetCam;
+const hint=document.getElementById('zhint');
+hint.textContent=matchMedia('(pointer:coarse)').matches?'두 손가락으로 벌려서 확대':'마우스 휠로 확대 · 확대하면 끌어서 이동 · 더블클릭하면 원래대로';
+let hintT=setTimeout(hideHint,6000);
+function hideHint(){hint.style.opacity=0;}
+new ResizeObserver(computeFit).observe(document.getElementById('stage'));
+addEventListener('resize',computeFit);
+if(document.fonts)document.fonts.ready.then(computeFit);
+computeFit();
+applyState();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
