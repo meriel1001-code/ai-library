@@ -1,0 +1,139 @@
+{
+  "ok": true,
+  "kind": "container",
+  "report": {
+    "path": "/tmp/wm-inspect-uyvyx6zh/example.md",
+    "format": "markdown",
+    "has_c2pa": false,
+    "has_ai_metadata": false,
+    "findings": [
+      "layer-a: U+00A0 U+00A0 NO-BREAK SPACE (Zs) x1 (space)",
+      "layer-a: U+200B U+200B ZERO WIDTH SPACE (Cf) x1 (zwj_family)",
+      "layer-a: U+200D U+200D ZERO WIDTH JOINER (Cf) x1 (zwj_family)",
+      "layer-a: U+202F U+202F NARROW NO-BREAK SPACE (Zs) x1 (space)",
+      "layer-a: U+2060 U+2060 WORD JOINER (Cf) x1 (zwj_family)",
+      "layer-a: U+FEFF U+FEFF ZERO WIDTH NO-BREAK SPACE (Cf) x1 (zwj_family)"
+    ],
+    "findings_confidence": [
+      "informational",
+      "probable",
+      "probable",
+      "informational",
+      "probable",
+      "probable"
+    ],
+    "tools": {},
+    "details": {
+      "has_frontmatter": false,
+      "keys": []
+    },
+    "notes": [
+      "layer A: 6 invisible/format codepoint(s) in body text; clean removes these"
+    ],
+    "suspicious_total": 6,
+    "layer_a_hits": [
+      {
+        "codepoint": "U+00A0",
+        "label": "U+00A0 NO-BREAK SPACE (Zs)",
+        "count": 1,
+        "kind": "space",
+        "confidence": "informational",
+        "sample_offsets": [
+          54
+        ]
+      },
+      {
+        "codepoint": "U+200B",
+        "label": "U+200B ZERO WIDTH SPACE (Cf)",
+        "count": 1,
+        "kind": "zwj_family",
+        "confidence": "probable",
+        "sample_offsets": [
+          25
+        ]
+      },
+      {
+        "codepoint": "U+200D",
+        "label": "U+200D ZERO WIDTH JOINER (Cf)",
+        "count": 1,
+        "kind": "zwj_family",
+        "confidence": "probable",
+        "sample_offsets": [
+          66
+        ]
+      },
+      {
+        "codepoint": "U+202F",
+        "label": "U+202F NARROW NO-BREAK SPACE (Zs)",
+        "count": 1,
+        "kind": "space",
+        "confidence": "informational",
+        "sample_offsets": [
+          90
+        ]
+      },
+      {
+        "codepoint": "U+2060",
+        "label": "U+2060 WORD JOINER (Cf)",
+        "count": 1,
+        "kind": "zwj_family",
+        "confidence": "probable",
+        "sample_offsets": [
+          73
+        ]
+      },
+      {
+        "codepoint": "U+FEFF",
+        "label": "U+FEFF ZERO WIDTH NO-BREAK SPACE (Cf)",
+        "count": 1,
+        "kind": "zwj_family",
+        "confidence": "probable",
+        "sample_offsets": [
+          99
+        ]
+      }
+    ]
+  },
+  "suspicious": {
+    "verdict": true,
+    "description": "Combined across heterogeneous evidence classes. A hint to inspect further, not a single provenance judgment: a file flagged here is not necessarily watermark-free or human-authored.",
+    "classes": {
+      "provenance": {
+        "present": false,
+        "strength": "definitive",
+        "description": "Observable, deterministic provenance metadata (C2PA/Content Credentials or AI-metadata markers) embedded in the file. Strongest evidence class: directly inspectable, not inferred.",
+        "signals": {
+          "has_c2pa": false,
+          "has_ai_metadata": false
+        }
+      },
+      "layer_a_unicode": {
+        "present": true,
+        "strength": "deterministic",
+        "description": "Invisible/format Unicode carriers (Layer A) detected in the text body. Deterministic but edit-based: a known carrier was present, not proof of AI authorship.",
+        "signals": {
+          "suspicious_total": 6
+        }
+      },
+      "watermark_detector": {
+        "present": false,
+        "strength": "scheme_specific",
+        "description": "A positive result from a detector configured for a specific watermark scheme. Strong only for that scheme; it is not evidence of any other mark.",
+        "signals": {
+          "detected_any": false,
+          "detectors": [],
+          "synthid": null
+        }
+      },
+      "stylometry": {
+        "present": false,
+        "strength": "heuristic",
+        "description": "Stylometric AI-density score reached the threshold. Heuristic and statistical: weaker than observable metadata and subject to false positives.",
+        "signals": {
+          "score": null,
+          "density_tier": null
+        }
+      }
+    }
+  }
+}

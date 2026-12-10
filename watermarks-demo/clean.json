@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "kind": "container",
+  "cleaned": "IyDsmKTripjsnZgg7J6R7JeFIOuplOuqqAoK7JWE7LmoIOqzhO2ajeydtCDti4DslrTsoYzsp4Drp4wg7Lm07Y6Y7JeQ7IScIDjsi5zrtoDthLAg6rO166qo7KCEIO2PrOyKpO2EsCDsnpHsl4XsnYQg7Iuc7J6R7ZaI64ukLiDsmKTtm4Tsl5DripQg7Iuc7ZeYIOqzteu2gOulvCDsnbTslrTqsIDqs6AsIDPsi5zsr6Qg7JS77Jy865+sIOqwiCDsmIjsoJXsnbTri6QuIDbsi5zqsITrj4Qg7Lap67aE7Z6IIOydmOuvuCDsnojripQg7ZWY66Oo64ukLgo=",
+  "report": {
+    "kind": "container",
+    "format": "markdown",
+    "actions": [
+      "no AI frontmatter keys or embedded data URIs removed",
+      "layer A text: removed=4 replaced=2"
+    ],
+    "bytes_in": 269,
+    "bytes_out": 254,
+    "changed": true,
+    "still_has_c2pa": false,
+    "still_has_ai_metadata": false,
+    "post_findings": [],
+    "meta": {
+      "format": "markdown"
+    }
+  }
+}
